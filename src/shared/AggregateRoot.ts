@@ -1,5 +1,4 @@
-import type { DomainEvent } from "./DomainEvent";
-
+import type { DomainEvent } from "./DomainEvent.js";
 
 export abstract class AggregateRoot {
   readonly #events: DomainEvent[] = [];
@@ -7,6 +6,7 @@ export abstract class AggregateRoot {
   protected record(event: DomainEvent): void {
     this.#events.push(event);
   }
+
   events(): readonly DomainEvent[] {
     return [...this.#events];
   }

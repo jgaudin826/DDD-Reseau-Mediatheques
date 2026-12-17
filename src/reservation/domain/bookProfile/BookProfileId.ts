@@ -1,14 +1,18 @@
+import { randomUUID } from "node:crypto";
 
-class BookProfileId {
-    public constructor(public readonly value: string) {
-        if (value == null) {
-            throw new TypeError("BookProfileId value cannot be null");
-        }
+export class BookProfileId {
+  constructor(public readonly value: string) {
+    if (value.trim().length === 0) {
+      throw new TypeError("BookProfileId value cannot be empty");
     }
+    Object.freeze(this);
+  }
 
-    public static generate(): BookProfileId {
-        return new BookProfileId(crypto.randomUUID());
-    }
+  static generate(): BookProfileId {
+    return new BookProfileId(randomUUID());
+  }
+
+  equals(other: BookProfileId): boolean {
+    return this.value === other.value;
+  }
 }
-
-export default BookProfileId;

@@ -1,65 +1,97 @@
-import type BookProfileId from "./BookProfileId.ts";
-import type { Barcode } from "shared/Barcode.js";
+import { AggregateRoot } from "../../../shared/AggregateRoot.js";
+import type { Barcode } from "../../../shared/Barcode.js";
+import { BookCopyAdded } from "./BookCopyAdded.js";
+import { BookCopyBorrowed } from "./BookCopyBorrowed.js";
+import { BookCopyReserved } from "./BookCopyReserved.js";
+import { BookCopyReturned } from "./BookCopyReturned.js";
+import type { BookProfileId } from "./BookProfileId.js";
 import type { Isbn } from "./Isbn.js";
 
-class BookProfile {
-    private bookProfileId: BookProfileId;
-    private title: string;
-    private author: string;
-    private isbn: Isbn|null;
-    private publishedIn: Date;
-    private borrowedBooks: Barcode[];
-    private availableBooks: Barcode[];
+export class BookProfile extends AggregateRoot {
+  private readonly availableBooks: Barcode[] = [];
+  private readonly reservedBooks: Barcode[] = [];
+  private readonly borrowedBooks: Barcode[] = [];
 
-    public constructor(
-        bookProfileId: BookProfileId,
-        title: string,
-        author: string,
-        isbn: Isbn|null,
-        borrowedBooks: Barcode[],
-        availableBooks: Barcode[],
-        publishedIn: Date,
-    ) {
-        this.bookProfileId = bookProfileId;
-        this.title = title;
-        this.author = author;
-        this.isbn = isbn;
-        this.publishedIn = publishedIn;
-        this.availableBooks = availableBooks;
-        this.borrowedBooks = borrowedBooks;
+  constructor(
+    public readonly id: BookProfileId,
+    public readonly title: string,
+    public readonly author: string,
+    public readonly isbn: Isbn | null,
+    public readonly publishedIn: Date,
+  ) {
+    super();
+    if (title.trim().length === 0 || author.trim().length === 0) {
+      throw new TypeError("A book profile needs a title and an author");
     }
-
-    public BorrowingBook(barcode: Barcode): void {
-        const index = this.availableBooks.findIndex((b) => b.equals(barcode));
-        if (index !== -1) {
-            this.availableBooks.splice(index, 1);
-            this.borrowedBooks.push(barcode);
-        } else {
-            throw new Error("Book not available for borrowing");
-        }
+    if (Number.isNaN(publishedIn.getTime())) {
+      throw new TypeError("The publication date is invalid");
     }
-    
-    public ReturningBook(barcode: Barcode): void {
-        const index = this.borrowedBooks.findIndex((b) => b.equals(barcode));
-        if (index !== -1) {
-            this.borrowedBooks.splice(index, 1);
-            this.availableBooks.push(barcode);
-        } else {
-            throw new Error("Book already returned or not borrowed from this profile");
-        }
+  }
+
+  addCopy(barcode: Barcode): void {
+    if (this.allCopies().some((copy) => copy.equals(barcode))) {
+      throw new Error("A barcode can identify only one copy");
     }
+    if (this.allCopies().length >= 8) {
+      throw new Error("A book profile cannot have more than eight copies");
+    }
+    this.availableBooks.push(barcode);
+    this.record(new BookCopyAdded(this.id, barcode));
+  }
 
+  reserveAvailableCopy(): Barcode {
+    const barcode = this.availableBooks.shift();
+    if (barcode === undefined) {
+      throw new Error("No copy of this book is available for reservation");
+    }
+    this.reservedBooks.push(barcode);
+    this.record(new BookCopyReserved(this.id, barcode));
+    return barcode;
+  }
 
+  hasReservedCopy(barcode: Barcode): boolean {
+    return this.reservedBooks.some((copy) => copy.equals(barcode));
+  }
 
-    /*public hashCode(): number {
-        const value = this.bookProfileId.value;
-        let hash = 0;
+  checkoutReservedCopy(barcode: Barcode): void {
+    const index = this.reservedBooks.findIndex((copy) => copy.equals(barcode));
+    if (index === -1) {
+      throw new Error("The reserved copy is no longer available");
+    }
+    this.reservedBooks.splice(index, 1);
+    this.borrowedBooks.push(barcode);
+    this.record(new BookCopyBorrowed(this.id, barcode));
+  }
 
-        for (let index = 0; index < value.length; index++) {
-            hash = (Math.imul(hash, 31) + value.charCodeAt(index)) | 0;
-        }
+  cancelReservation(barcode: Barcode): void {
+    const index = this.reservedBooks.findIndex((copy) => copy.equals(barcode));
+    if (index === -1) {
+      throw new Error("This copy is not reserved");
+    }
+    this.reservedBooks.splice(index, 1);
+    this.availableBooks.push(barcode);
+  }
 
-        return hash;
-    }*/
+  returnBook(barcode: Barcode): void {
+    const index = this.borrowedBooks.findIndex((copy) => copy.equals(barcode));
+    if (index === -1) {
+      throw new Error("This copy is not currently borrowed");
+    }
+    this.borrowedBooks.splice(index, 1);
+    this.availableBooks.push(barcode);
+    this.record(new BookCopyReturned(this.id, barcode));
+  }
+
+  get availableCopyCount(): number {
+    return this.availableBooks.length;
+  }
+
+  equals(other: BookProfile): boolean {
+    return this.id.equals(other.id);
+  }
+
+  private allCopies(): Barcode[] {
+    return [...this.availableBooks, ...this.reservedBooks, ...this.borrowedBooks];
+  }
 }
 
