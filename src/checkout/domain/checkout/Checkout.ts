@@ -1,6 +1,6 @@
 import { AggregateRoot } from "../../../shared/AggregateRoot.js";
+import type { Barcode } from "../../../shared/Barcode.js";
 import type { MemberId } from "../../../shared/MemberId.js";
-import type { BookId } from "../book/BookId.js";
 import { BookCheckedOut } from "./BookCheckedOut.js";
 import { BookReturned } from "./BookReturned.js";
 import type { CheckoutId } from "./CheckoutId.js";
@@ -15,7 +15,7 @@ export class Checkout extends AggregateRoot {
   constructor(
     public readonly id: CheckoutId,
     public readonly memberId: MemberId,
-    public readonly bookId: BookId,
+    public readonly barcode: Barcode,
     borrowedAt: Date,
   ) {
     super();
@@ -24,7 +24,7 @@ export class Checkout extends AggregateRoot {
     }
     this.dueAt = new Date(borrowedAt);
     this.dueAt.setDate(this.dueAt.getDate() + LOAN_DURATION_IN_DAYS);
-    this.record(new BookCheckedOut(id, memberId, bookId, new Date(this.dueAt)));
+    this.record(new BookCheckedOut(id, memberId, barcode, new Date(this.dueAt)));
   }
 
   returnBook(): void {

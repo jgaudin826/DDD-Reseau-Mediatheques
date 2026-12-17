@@ -1,4 +1,3 @@
-import { BookId } from "../checkout/domain/book/BookId.js";
 import type { Member as CheckoutMember } from "../checkout/domain/member/Member.js";
 import type { BookProfile } from "../reservation/domain/bookProfile/BookProfile.js";
 import type { Member as ReservationMember } from "../reservation/domain/member/Member.js";
@@ -12,7 +11,7 @@ export class ReservationToCheckout {
     profile: BookProfile,
     member: ReservationMember,
     checkoutMember: CheckoutMember,
-  ): BookId {
+  ): void {
     if (!reservation.isPending()) {
       throw new Error("Only a pending reservation can be checked out");
     }
@@ -33,7 +32,5 @@ export class ReservationToCheckout {
     profile.checkoutReservedCopy(reservation.bookBarcode);
     member.completeReservation(reservation.id);
     reservation.complete();
-
-    return new BookId(reservation.bookBarcode);
   }
 }

@@ -9,7 +9,6 @@ import { Checkout } from "../domain/checkout/Checkout.js";
 import type { CheckoutRepository } from "../domain/checkout/CheckoutRepository.js";
 import { CheckoutId } from "../domain/checkout/CheckoutId.js";
 import { Book } from "../domain/book/Book.js";
-import { BookId } from "../domain/book/BookId.js";
 
 export class BorrowBook {
   constructor(
@@ -39,9 +38,8 @@ export class BorrowBook {
     member.ensureCanBorrow();
 
     const id = CheckoutId.generate();
-    const bookId = new BookId(reservation.bookBarcode);
-    const book = new Book(bookId, profile.id);
-    const checkout = new Checkout(id, reservation.memberId, book.id, borrowedAt);
+    const book = new Book(reservation.bookBarcode);
+    const checkout = new Checkout(id, reservation.memberId, book.barcode, borrowedAt);
 
     ReservationToCheckout.translate(reservation, profile, reservationMember, member);
     member.borrow(id);

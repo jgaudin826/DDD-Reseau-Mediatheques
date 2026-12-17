@@ -1,11 +1,8 @@
-import { AggregateRoot } from "../../../shared/AggregateRoot";
-import type { Barcode } from "../../../shared/Barcode";
+import { AggregateRoot } from "../../../shared/AggregateRoot.js";
+import type { Barcode } from "../../../shared/Barcode.js";
 
-class Book extends AggregateRoot {
+export class Book extends AggregateRoot {
   constructor(public readonly barcode: Barcode) {
     super();
   }
-
-    private BookProfilId : number = 0;
-
 }
