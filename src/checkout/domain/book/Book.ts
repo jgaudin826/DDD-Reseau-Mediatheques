@@ -1,15 +1,11 @@
-import type { BookProfileId } from "../../../reservation/domain/bookProfile/BookProfileId.js";
-import type { BookId } from "./BookId.js";
+import { AggregateRoot } from "../../../shared/AggregateRoot";
+import type { Barcode } from "../../../shared/Barcode";
 
-export class Book {
-  constructor(
-    public readonly id: BookId,
-    public readonly bookProfileId: BookProfileId,
-  ) {
-    Object.freeze(this);
+class Book extends AggregateRoot {
+  constructor(public readonly barcode: Barcode) {
+    super();
   }
 
-  equals(other: Book): boolean {
-    return this.id.equals(other.id);
-  }
+    private BookProfilId : number = 0;
+
 }
